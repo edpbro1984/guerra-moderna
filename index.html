@@ -891,7 +891,7 @@ function goalOf(u){
   if(u.type==='boss')return{x:0,z:0};
   if(u.team<0){const d=Math.hypot(u.hx-u.x,u.hz-u.z);return d<2.5?{x:u.x,z:u.z,hold:true}:{x:u.hx,z:u.hz};}
   const T=TEAMS[u.team];
-  if(u.fixo){const T0=TEAMS[u.team],gx=T0.bx+T0.dx*u.fixo.r+T0.dz*u.fixo.s,gz=T0.bz+T0.dz*u.fixo.r-T0.dx*u.fixo.s,d=Math.hypot(gx-u.x,gz-u.z);return d<1?{x:u.x,z:u.z,hold:true}:{x:gx,z:gz};}   // arqueiro fixo: nunca sai da base
+  if(u.fixo)return{x:u.fixo.gx,z:u.fixo.gz,hold:true};   // arqueiro fixo: nunca sai da base
   if(u.mestre){const h=u.mestre.hero;   // mago: sempre atrás do seu mestre
     if(h&&h.alive){const a=h.yaw+Math.PI+(u.slotI?.75:-.75),gx=h.x+Math.sin(a)*1.7,gz=h.z+Math.cos(a)*1.7,d=Math.hypot(gx-u.x,gz-u.z);return d<.5?{x:u.x,z:u.z,hold:true}:{x:gx,z:gz,fast:d>4};}
     const gx=T.bx+T.dx*5,gz=T.bz+T.dz*5;return Math.hypot(gx-u.x,gz-u.z)<2?{x:u.x,z:u.z,hold:true}:{x:gx,z:gz};}
@@ -965,7 +965,7 @@ function tickUnit(u,dt){
   const tg=u.target&&u.target.alive?u.target:null;
   const goal=goalOf(u);
   if(tg){const d=Math.hypot(tg.x-u.x,tg.z-u.z);tx=tg.x;tz=tg.z;
-    if(d<=u.range+(tg.type==='boss'?1.6:0)+(tg.fly&&!u.fly?2:0)){stop=true;if(u.cd<=0){u.cd=u.rate/(rg>1?1.4:1);attack(u,tg,mul*rg);}}}
+    if(d<=u.range+(tg.type==='boss'?1.6:0)+(tg.fly&&!u.fly?2:0)+(tg.fixo&&!u.fixo?Math.max(0,Math.abs(tg.x)-(H0-2.4))+Math.max(0,Math.abs(tg.z)-(H0-2.4))+.6:0)){stop=true;if(u.cd<=0){u.cd=u.rate/(rg>1?1.4:1);attack(u,tg,mul*rg);}}}
   else if(goal.throne!=null&&TEAMS[goal.throne].alive){const E=TEAMS[goal.throne],d=Math.hypot(E.bx-u.x,E.bz-u.z);tx=E.bx;tz=E.bz;
     const reach=u.type==='catapulta'?u.range:u.fly?9:4.2;
     if(d<=reach){stop=true;if(u.cd<=0){u.cd=u.rate;attackThrone(u,goal.throne,mul*rg);}}}
@@ -984,6 +984,7 @@ function tickUnit(u,dt){
   if(!u.fly)for(let k=0;k<3;k++){const v=units[(u.id*7+k*13+Math.floor(G.t*10))%units.length];if(!v||v===u||!v.alive||v.fly)continue;
     const dx=u.x-v.x,dz=u.z-v.z,d=Math.hypot(dx,dz),min=.55*(u.sc+v.sc);if(d>0&&d<min){const p=(min-d)*.5;u.x+=dx/d*p;u.z+=dz/d*p;}}
   u.x=cl(u.x,-H0+1.5,H0-1.5);u.z=cl(u.z,-H0+1.5,H0-1.5);
+  if(u.fixo){u.x=u.fixo.gx;u.z=u.fixo.gz;}   // atirador do bunker cravado no posto (não escorrega nem é empurrado)
   const gy=u.fly?6+Math.sin(u.anim*.4)*.5:0;u.y+= (gy-u.y)*Math.min(1,dt*10);
   if(!u.fly&&G.t%1<dt&&!stop&&Math.random()<.25)dust(u.x,u.y,u.z);
 }
@@ -1047,6 +1048,11 @@ function resetMatch(){
   $('end').hidden=true;announce('⚔️ Rodada '+G.round+' · Guerra Moderna!','#ffd86a',2.5);sfx('horn');
 }
 // arqueiros fixos: ficam na base atirando em quem chegar perto, mesmo quando o reino está todo em incursão
+/* postos dos atiradores: cantos do parapeito de cada bunker pintado na arte (coordenadas do mundo; A topo-esq, B topo-dir, C baixo-dir, D baixo-esq) */
+const POSTOS=[[[-37.8,-27.5],[-17.3,-27.5],[-37.8,-24.2],[-17.3,-24.2]],
+              [[36.6,-27.5],[16.0,-27.5],[36.6,-24.2],[16.0,-24.2]],
+              [[36.9,22.1],[15.5,22.1],[36.9,27.1],[15.5,27.1]],
+              [[-38.2,22.1],[-16.8,22.1],[-38.2,27.1],[-16.8,27.1]]];
 function guardas(dt){const C=CONFIG.guardasFixos;if(!C||!C.qtd)return;
   // começo da partida: 4 por base. Todos derrotados: renascem só 2 (após renasceSeg). Derrotados de novo: não voltam mais nesta partida.
   for(const T of TEAMS){if(!T.alive)continue;
@@ -1055,10 +1061,10 @@ function guardas(dt){const C=CONFIG.guardasFixos;if(!C||!C.qtd)return;
     if(!T.guardaIni){n=C.qtd;T.guardaIni=1;T.guardaOnda=1;}
     else if(vivos.length===0&&T.guardaOnda===1){T.guardaT=(T.guardaT||C.renasceSeg)-dt;if(T.guardaT<=0){n=C.renascem||2;T.guardaOnda=2;T.guardaT=0;}}
     if(!n)continue;
-    const pos=[[4.2,-2.4],[4.2,2.4],[2.2,-3.6],[2.2,3.6]],m=teamMul(T.i);
+    const pos=POSTOS[T.i],m=teamMul(T.i);   // postos fixos nos 4 cantos do parapeito de sacos de areia do bunker
     for(let k=0;k<n;k++){const q=pos[k%4];
-      const a=spawn('arqueiro',T.i,{force:true,mission:'defender',nv:C.nv,x:T.bx+T.dx*q[0]+T.dz*q[1],z:T.bz+T.dz*q[0]-T.dx*q[1]});
-      if(a){a.fixo={k,r:q[0],s:q[1]};a.defUntil=0;a.enemy=-1;
+      const a=spawn('arqueiro',T.i,{force:true,mission:'defender',nv:C.nv,x:q[0],z:q[1]});
+      if(a){a.x=q[0];a.z=q[1];a.fixo={k,gx:q[0],gz:q[1]};a.defUntil=0;a.enemy=-1;
         if(C.vida){a.max=C.vida*m.h;a.hp=a.max;}   // vida de cavaleiro
         a.nv=C.nvMostra||a.nv;}}}}   // ataque Nv.1,5, aparece como Nv2
 function aliveTeams(){return TEAMS.filter(t=>t.alive);}
@@ -2115,7 +2121,6 @@ function drawUnit(g,u,k){const [x,y]=toS(u.x,u.z,u.y);const t=G.t;
   g.drawImage(s.c,-s.ax,-s.ay);
   if(u.hitT>0){g.globalCompositeOperation='lighter';g.globalAlpha=.5;g.drawImage(s.c,-s.ax,-s.ay);g.globalAlpha=1;g.globalCompositeOperation='source-over';}
   g.restore();
-  if(u.fixo){const s2=k*u.sc;for(const [ox,oy] of [[-11,-6],[0,-7],[11,-6],[-5.5,-13],[5.5,-13]])P(g,'#e2b96a',()=>rr(g,x+(ox-6)*s2*2,y+oy*s2*2,12*s2*2,7*s2*2,3*s2*2),2);}   // ninho de sacos de areia
   const T=TEAMS[u.team];
   if(T&&(G.t<T.buffUntil)){g.strokeStyle='rgba(255,215,80,.8)';g.lineWidth=2;g.beginPath();g.ellipse(x,y,12*sc*2.2,5*sc*2.2,0,0,Math.PI*2);g.stroke();}
   if(u.nv>1&&!u.player){g.font='800 '+Math.round(9*k*2)+'px system-ui,sans-serif';g.textAlign='center';g.fillStyle='#ffe27a';g.strokeStyle='#000';g.lineWidth=3;const ly=y-s.ay*sc-10;g.strokeText('Nv'+u.nv,x,ly);g.fillText('Nv'+u.nv,x,ly);}
