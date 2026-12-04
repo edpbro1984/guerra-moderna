@@ -1048,11 +1048,11 @@ function resetMatch(){
   $('end').hidden=true;announce('⚔️ Rodada '+G.round+' · Guerra Moderna!','#ffd86a',2.5);sfx('horn');
 }
 // arqueiros fixos: ficam na base atirando em quem chegar perto, mesmo quando o reino está todo em incursão
-/* postos dos atiradores: cantos do parapeito de cada bunker pintado na arte (coordenadas do mundo; A topo-esq, B topo-dir, C baixo-dir, D baixo-esq) */
-const POSTOS=[[[-37.8,-27.5],[-17.3,-27.5],[-37.8,-24.2],[-17.3,-24.2]],
-              [[36.6,-27.5],[16.0,-27.5],[36.6,-24.2],[16.0,-24.2]],
-              [[36.9,22.1],[15.5,22.1],[36.9,27.1],[15.5,27.1]],
-              [[-38.2,22.1],[-16.8,22.1],[-38.2,27.1],[-16.8,27.1]]];
+/* postos dos atiradores: fila na frente do teto de cada bunker pintado na arte (coordenadas do mundo; A topo-esq, B topo-dir, C baixo-dir, D baixo-esq) */
+const POSTOS=[[[-35.1,-25.1],[-30.1,-25.1],[-25.1,-25.1],[-20.1,-25.1]],   // 4 lado a lado no piso da frente do teto do bunker
+              [[18.8,-25.1],[23.8,-25.1],[28.8,-25.1],[33.8,-25.1]],
+              [[18.3,25.9],[23.3,25.9],[28.3,25.9],[33.3,25.9]],
+              [[-36.2,25.9],[-31.2,25.9],[-26.2,25.9],[-21.2,25.9]]];
 function guardas(dt){const C=CONFIG.guardasFixos;if(!C||!C.qtd)return;
   // começo da partida: 4 por base. Todos derrotados: renascem só 2 (após renasceSeg). Derrotados de novo: não voltam mais nesta partida.
   for(const T of TEAMS){if(!T.alive)continue;
@@ -1061,8 +1061,8 @@ function guardas(dt){const C=CONFIG.guardasFixos;if(!C||!C.qtd)return;
     if(!T.guardaIni){n=C.qtd;T.guardaIni=1;T.guardaOnda=1;}
     else if(vivos.length===0&&T.guardaOnda===1){T.guardaT=(T.guardaT||C.renasceSeg)-dt;if(T.guardaT<=0){n=C.renascem||2;T.guardaOnda=2;T.guardaT=0;}}
     if(!n)continue;
-    const pos=POSTOS[T.i],m=teamMul(T.i);   // postos fixos nos 4 cantos do parapeito de sacos de areia do bunker
-    for(let k=0;k<n;k++){const q=pos[k%4];
+    const pos=POSTOS[T.i],m=teamMul(T.i);   // fila de 4 na frente do teto do bunker
+    for(let k=0;k<n;k++){const q=pos[n===2?k+1:k%4];   // os 2 que renascem ficam no meio da fila
       const a=spawn('arqueiro',T.i,{force:true,mission:'defender',nv:C.nv,x:q[0],z:q[1]});
       if(a){a.x=q[0];a.z=q[1];a.fixo={k,gx:q[0],gz:q[1]};a.defUntil=0;a.enemy=-1;
         if(C.vida){a.max=C.vida*m.h;a.hp=a.max;}   // vida de cavaleiro
