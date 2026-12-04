@@ -1799,12 +1799,13 @@ const SKINc='#f0c391',STEEL='#cfd6de',GOLD='#f2c230',WOOD='#8a5a2b';
 const OLV='#7fa62a',OLVD='#516f1a',GUN='#33363c',GUNL='#626872';
 function drawSoldier(g,T,kind){ // 64x84, pés em (32,78) · soldado cartoon verde-oliva com colete e faixa na cor da nação
   if(kind==='mago')return drawDroneSpr(g,T);
-  const tc=T.css,td=shade(tc,-.4);
+  const tc=T.css,td=shade(tc,-.4),OLV=shade(tc,-.08),OLVD=shade(tc,-.42),VEST='#2e3229';   // farda pintada na cor da nação
   P(g,OLVD,()=>rr(g,22,58,9,20,3));P(g,OLVD,()=>rr(g,33,58,9,20,3));
   P(g,'#3a2a1a',()=>rr(g,20,74,12,6,3),3);P(g,'#3a2a1a',()=>rr(g,32,74,12,6,3),3);
   P(g,OLV,()=>rr(g,17,34,30,28,9));
-  P(g,tc,()=>rr(g,20,37,24,19,6),3);shine(g,27,42,4,6);
-  P(g,td,()=>rr(g,23,45,7,6,2),2);P(g,td,()=>rr(g,34,45,7,6,2),2);
+  g.fillStyle=OLVD;for(const [cx,cy,r] of [[21,40,3],[44,50,3.2],[25,59,2.6],[39,66,2.4]]){g.beginPath();g.ellipse(cx,cy,r*1.4,r,.4,0,7);g.fill();}   // camuflagem
+  P(g,VEST,()=>rr(g,20,37,24,19,6),3);P(g,tc,()=>rr(g,20,40,24,3.5,1.5),1.5);shine(g,27,46,3,4);
+  P(g,'#454a3c',()=>rr(g,23,46,7,6,2),2);P(g,'#454a3c',()=>rr(g,34,46,7,6,2),2);
   P(g,'#5a3e22',()=>rr(g,17,55,30,5,2),3);
   if(kind==='lanceiro'){ // bazuca no ombro
     P(g,'#5d7a24',()=>rr(g,0,25,58,11,5),3);P(g,tc,()=>rr(g,8,25,6,11,1),2);P(g,OL,()=>rr(g,55,23,6,15,2),2);
@@ -1831,7 +1832,7 @@ function drawDroneSpr(g,T){ // 64x84: drone de combate pairando (pés/sombra em 
   P(g,GUN,()=>circ(g,32,38,4.5),2);g.fillStyle='#ff3030';g.beginPath();circ(g,32,38,1.8);g.fill();
   g.fillStyle='#7dff6a';g.beginPath();circ(g,32,22,2);g.fill();}
 function drawMoto(g,T,ox,cmd){ // moto com sidecar (vista de lado). cmd = comandante (boina e estrela) · senão: atirador com metralhadora no sidecar
-  const tc=T.css,td=shade(tc,-.4);
+  const tc=T.css,td=shade(tc,-.4),OLV=shade(tc,-.08),OLVD=shade(tc,-.42),VEST='#2e3229';   // farda na cor da nação
   const wheel=(x,y,r)=>{P(g,'#26262a',()=>circ(g,x,y,r),3);g.fillStyle='#a8aeb6';g.beginPath();circ(g,x,y,r*.42);g.fill();};
   wheel(ox+22,73,11);wheel(ox+78,73,11);
   P(g,GUN,()=>{g.moveTo(ox+22,72);g.lineTo(ox+42,56);g.lineTo(ox+70,56);g.lineTo(ox+78,72);g.lineTo(ox+68,64);g.lineTo(ox+32,66);g.closePath();},3);
@@ -1839,7 +1840,7 @@ function drawMoto(g,T,ox,cmd){ // moto com sidecar (vista de lado). cmd = comand
   P(g,tc,()=>g.ellipse(ox+56,54,13,7,0,0,Math.PI*2),3);P(g,'#3a2a1a',()=>rr(g,ox+28,49,18,6,3),2);
   // piloto
   P(g,OLVD,()=>rr(g,ox+38,40,10,18,4),3);
-  P(g,OLV,()=>rr(g,ox+30,22,22,24,8));P(g,tc,()=>rr(g,ox+33,25,16,16,5),2);
+  P(g,OLV,()=>rr(g,ox+30,22,22,24,8));P(g,VEST,()=>rr(g,ox+33,25,16,16,5),2);P(g,tc,()=>rr(g,ox+33,28,16,3,1),1);
   P(g,OLV,()=>{g.moveTo(ox+46,28);g.lineTo(ox+70,35);g.lineTo(ox+69,40);g.lineTo(ox+45,34);g.closePath();},2.5);P(g,SKINc,()=>circ(g,ox+70,37,3.5),2);
   P(g,SKINc,()=>circ(g,ox+42,14,9));g.fillStyle=OL;g.beginPath();circ(g,ox+46,14,1.5);g.fill();
   if(cmd){P(g,tc,()=>{g.ellipse(ox+41,7,11,5,-.15,0,Math.PI*2);},3);g.fillStyle=GOLD;g.beginPath();circ(g,ox+45,6,2.4);g.fill();   // boina com estrela
@@ -2046,7 +2047,7 @@ function drawAll(){const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);
   g.globalAlpha=1;
   // nomes dos líderes
   g.font='800 '+Math.round(11+2*vis)+'px system-ui,sans-serif';
-  for(const u of units){if(!u.alive||!u.player)continue;const [x,y]=toS(u.x,u.z,u.y);const ty=y-(u.type==='heroi'?116*.82:86*1.05)*k*u.sc-6,nm=(u.type==='heroi'&&isLeader(u.player)?'👑 ':'')+(u.type==='heroi'?'Nv.'+((u.player.lvl||0)+1)+' ':'')+u.player.name,w=g.measureText(nm).width+12;
+  for(const u of units){if(!u.alive||!u.player)continue;const [x,y]=toS(u.x,u.z,u.y);const ty=y-(u.type==='heroi'?116*.82:86*1.05)*1.25*k*u.sc-6,nm=(u.type==='heroi'&&isLeader(u.player)?'👑 ':'')+(u.type==='heroi'?'Nv.'+((u.player.lvl||0)+1)+' ':'')+u.player.name,w=g.measureText(nm).width+12;
     g.fillStyle='rgba(10,6,4,.78)';g.beginPath();rr(g,x-w/2,ty-9,w,18,9);g.fill();g.strokeStyle=TEAMS[u.team].css;g.lineWidth=2;g.stroke();
     g.fillStyle='#fff';g.fillText(nm,x,ty+.5);
     const P=u.player;if(u.type==='heroi'&&P.say&&G.t<P.sayUntil){const a=Math.min(1,(P.sayUntil-G.t)/.4,(G.t-(P.sayUntil-3.2))/.15);g.globalAlpha=Math.max(0,a);
@@ -2094,13 +2095,14 @@ function drawBombs(g){const C=CONFIG.bomba;
     P(g,tc,()=>{g.moveTo(-16,-4);g.lineTo(-22,-10);g.lineTo(-9,-4);g.closePath();},2);P(g,tc,()=>{g.moveTo(-16,4);g.lineTo(-22,10);g.lineTo(-9,4);g.closePath();},2);
     P(g,'#e4e8ee',()=>rr(g,-17,-5,29,10,5),2.5);P(g,tc,()=>rr(g,-4,-5,4,10,1),1.5);P(g,'#ff3b30',()=>{g.moveTo(11,-5);g.quadraticCurveTo(23,0,11,5);g.closePath();},2.5);
     g.restore();}}
+const BONECO={guerreiro:1.25,arqueiro:1.25,lanceiro:1.25,heroi:1.25,cavaleiro:1.25};   // bonecos +25% (só visual)
 function drawUnit(g,u,k){const [x,y]=toS(u.x,u.z,u.y);const t=G.t;
   if(u.type==='dragao')return drawDragonSide(g,u,x,y,k);
   if(u.type==='boss')return drawBossLive(g,u,x,y,k);
   if(DRAW_M[u.type])return DRAW_M[u.type](g,u,x,y,k);
   const key=u.type==='boss'?'boss':u.type+u.team,s=SPR[key];if(!s)return;
   const moving=!u.target,bob=Math.abs(Math.sin(u.anim))*(u.type==='catapulta'?0:3)*k*2;
-  let sc=k*u.sc*(u.type==='boss'?1.4:u.type==='cavaleiro'?1.05:u.type==='catapulta'?1.1:u.type==='heroi'?.82:1);
+  let sc=k*u.sc*(u.type==='boss'?1.4:u.type==='cavaleiro'?1.05:u.type==='catapulta'?1.1:u.type==='heroi'?.82:1)*(BONECO[u.type]||1);
   const face=Math.sin(u.yaw)<0?-1:1;
   g.save();g.translate(x,y-bob);g.scale(face*sc,sc);
   if(u.type!=='catapulta'&&u.type!=='boss'&&u.target&&u.cd>u.rate-.2)g.rotate(.18); // golpe
